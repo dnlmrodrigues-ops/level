@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Level</title>
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <style>
+    :root {
+      --bg-base: #121316;
+      --bg-level: #0F3D24;
+      --bg-surface: rgba(28, 30, 36, 0.88);
+      --bg-surface-strong: #1C1E24;
+      --bg-surface-hover: rgba(255, 255, 255, 0.08);
+      --accent: #6DD58C;
+      --accent-soft: rgba(109, 213, 140, 0.18);
+      --accent-glow: rgba(109, 213, 140, 0.35);
+      --text-primary: #F2F4F7;
+      --text-secondary: rgba(242, 244, 247, 0.68);
+      --text-muted: rgba(242, 244, 247, 0.48);
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --pill-active-text: #0A2E1A;
+      --danger: #F28B82;
+      --warning: #FDD663;
+      --font-sans: "Google Sans", Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body[data-bg="oled"] {
+      --bg-base: #000000;
+      --bg-surface: rgba(18, 18, 20, 0.92);
+      --bg-surface-strong: #121214;
+    }
+
+    body[data-theme="green"] {
+      --accent: #6DD58C;
+      --accent-soft: rgba(109, 213, 140, 0.18);
+      --accent-glow: rgba(109, 213, 140, 0.35);
+      --bg-level: #0F3D24;
+      --pill-active-text: #072915;
+    }
+
+    body[data-theme="blue"] {
+      --accent: #8AB4F8;
+      --accent-soft: rgba(138, 180, 248, 0.18);
+      --accent-glow: rgba(138, 180, 248, 0.35);
+      --bg-level: #0E2F5A;
+      --pill-active-text: #062144;
+    }
+
+    body[data-theme="amber"] {
+      --accent: #FDD663;
+      --accent-soft: rgba(253, 214, 99, 0.18);
+      --accent-glow: rgba(253, 214, 99, 0.32);
+      --bg-level: #4A3706;
+      --pill-active-text: #2F2200;
+    }
+
+    body[data-theme="coral"] {
+      --accent: #F28B82;
+      --accent-soft: rgba(242, 139, 130, 0.18);
+      --accent-glow: rgba(242, 139, 130, 0.32);
+      --bg-level: #4F1D19;
+      --pill-active-text: #3B0E0A;
+    }
+
+    body[data-theme="lavender"] {
+      --accent: #C58AF9;
+      --accent-soft: rgba(197, 138, 249, 0.18);
+      --accent-glow: rgba(197, 138, 249, 0.34);
+      --bg-level: #35184F;
+      --pill-active-text: #24093B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      transition: background-color 0.35s ease;
+    }
+
+    body.is-level {
+      background-color: var(--bg-level);
+    }
+
+    .app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      overflow: hidden;
+    }
+
+    /* Top bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+      min-height: 48px;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .status-chip:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+      transition: background 0.25s ease;
+    }
+
+    .status-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .pill-btn.hidden {
+      display: none;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Sensor banner in normal flow */
+    .sensor-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+      z-index: 15;
+    }
+
+    .sensor-banner.visible {
+      display: flex;
+    }
+
+    .sensor-retry-btn {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Main level area */
+    .level-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .mode-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.25s ease;
+    }
+
+    .mode-view.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Flat Mode */
+    .flat-rig {
+      position: relative;
+      width: min(74vw, 310px);
+      height: min(74vw, 310px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .crosshair-tick {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 2px;
+      transition: background 0.25s ease;
+    }
+
+    body.is-level .crosshair-tick {
+      background: var(--accent);
+    }
+
+    .tick-top {
+      width: 2px;
+      height: 28px;
+      top: -42px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .tick-bottom {
+      width: 2px;
+      height: 28px;
+      bottom: -42px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .tick-left {
+      height: 2px;
+      width: 28px;
+      left: -42px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .tick-right {
+      height: 2px;
+      width: 28px;
+      right: -42px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .outer-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    body.is-level .outer-ring {
+      border-color: var(--accent);
+      box-shadow: 0 0 36px var(--accent-glow), inset 0 0 28px var(--accent-soft);
+    }
+
+    .bubble-circle {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 70%);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      transform: translate3d(0, 0, 0);
+      transition: background 0.3s ease, border-color 0.3s ease;
+      pointer-events: none;
+    }
+
+    body.is-level .bubble-circle {
+      border-color: var(--accent);
+      background: radial-gradient(circle at 50% 50%, var(--accent-soft) 0%, transparent 72%);
+    }
+
+    /* Optical Centering for readout */
+    .readout-center {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .degree-value-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      transform: translateY(-10px);
+    }
+
+    .degree-number {
+      font-size: clamp(54px, 16vw, 76px);
+      font-weight: 300;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .degree-number.compact {
+      font-size: clamp(40px, 12vw, 56px);
+    }
+
+    .degree-unit {
+      position: absolute;
+      left: 100%;
+      top: 4px;
+      margin-left: 2px;
+      font-size: clamp(24px, 6.5vw, 34px);
+      font-weight: 300;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .degree-unit.unit-long {
+      font-size: clamp(14px, 3.8vw, 17px);
+      top: auto;
+      bottom: 8px;
+      margin-left: 5px;
+    }
+
+    .cal-hint {
+      position: absolute;
+      left: 50%;
+      top: calc(50% + 48px);
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      line-height: 1.25;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+      white-space: nowrap;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+
+    .cal-hint.is-hidden {
+      opacity: 0;
+    }
+
+    .cal-hint .cal-sub {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    /* Edge Mode */
+    .edge-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .edge-horizon {
+      position: absolute;
+      width: 140%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.25);
+      transform-origin: center;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    body.is-level .edge-horizon {
+      background: var(--accent);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .edge-fill {
+      position: absolute;
+      left: -20%;
+      right: -20%;
+      top: 50%;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.05);
+      transform-origin: center top;
+      transition: background 0.3s ease;
+      pointer-events: none;
+    }
+
+    body.is-level .edge-fill {
+      background: var(--accent-soft);
+    }
+
+    .edge-ref-tick {
+      position: absolute;
+      width: 36px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.35);
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .edge-ref-tick.left { left: 16px; }
+    .edge-ref-tick.right { right: 16px; }
+
+    /* Simulation drawer */
+    .sim-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      border-radius: 22px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+      z-index: 20;
+    }
+
+    .sim-drawer.open {
+      display: flex;
+    }
+
+    .sim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .sim-center-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .sim-row {
+      display: grid;
+      grid-template-columns: 58px 1fr 44px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .sim-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .sim-val {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .mode-switch {
+      position: relative;
+      flex: 1;
+      max-width: 240px;
+      height: 50px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      margin: 0 auto;
+    }
+
+    .mode-btn {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.25s ease, background 0.25s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Bottom Sheet Settings */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.56);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      z-index: 40;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: var(--bg-surface-strong);
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      border-top: 1px solid var(--border-subtle);
+      padding: 12px 20px max(24px, env(safe-area-inset-bottom));
+      transform: translateY(105%);
+      transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 50;
+    }
+
+    .bottom-sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      margin: 0 auto 16px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .sheet-title {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .setting-group {
+      margin-bottom: 18px;
+    }
+
+    .setting-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .swatch.active {
+      border-color: #FFFFFF;
+      transform: scale(1.08);
+    }
+
+    .segmented {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      flex: 1;
+      min-width: 60px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 14.5px;
+      color: var(--text-primary);
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none;
+    }
+
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      cursor: pointer;
+      transition: background 0.22s ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transition: transform 0.22s ease;
+    }
+
+    .switch.on {
+      background: var(--accent);
+    }
+
+    .switch.on::after {
+      transform: translateX(20px);
+      background: var(--pill-active-text);
+    }
+
+    .reset-defaults-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .reset-defaults-btn:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
+  </style>
+</head>
+<body data-theme="green" data-bg="dark">
+  <div class="app">
+    <header class="top-bar">
+      <button id="sensorChip" class="status-chip" type="button">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">Modo simulação</span>
+      </button>
+
+      <div class="top-actions">
+        <button id="resetCalBtn" class="pill-btn hidden" type="button">Repor</button>
+        <button id="settingsBtn" class="icon-btn" type="button" aria-label="Definições">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="sensorBanner" class="sensor-banner">
+      <span id="sensorBannerText">Sensores não detetados neste dispositivo.</span>
+      <button id="retrySensorsBtn" class="sensor-retry-btn" type="button">Tentar sensores</button>
+    </div>
+
+    <main id="levelStage" class="level-stage">
+      <!-- Flat Mode -->
+      <section id="flatView" class="mode-view">
+        <div class="flat-rig">
+          <div class="crosshair-tick tick-top"></div>
+          <div class="crosshair-tick tick-bottom"></div>
+          <div class="crosshair-tick tick-left"></div>
+          <div class="crosshair-tick tick-right"></div>
+          <div class="outer-ring"></div>
+          <div id="bubbleCircle" class="bubble-circle"></div>
+          <div class="readout-center">
+            <div class="degree-value-wrap">
+              <span id="flatValue" class="degree-number">0.0</span>
+              <span id="flatUnit" class="degree-unit">°</span>
+            </div>
+            <div id="flatCalHint" class="cal-hint">Toque para calibrar</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Edge Mode -->
+      <section id="edgeView" class="mode-view hidden">
+        <div class="edge-stage">
+          <div id="edgeFill" class="edge-fill"></div>
+          <div id="edgeHorizon" class="edge-horizon"></div>
+          <div class="edge-ref-tick left"></div>
+          <div class="edge-ref-tick right"></div>
+          <div class="readout-center">
+            <div class="degree-value-wrap">
+              <span id="edgeValue" class="degree-number">0.0</span>
+              <span id="edgeUnit" class="degree-unit">°</span>
+            </div>
+            <div id="edgeCalHint" class="cal-hint">Toque para calibrar</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Simulation Drawer -->
+    <section id="simDrawer" class="sim-drawer">
+      <div class="sim-header">
+        <span id="simTitle">Simulação</span>
+        <button id="simCenterBtn" class="sim-center-btn" type="button">Centrar 0°</button>
+      </div>
+      <div id="simFlatControls">
+        <div class="sim-row">
+          <span id="simLabelX">Eixo X</span>
+          <input id="simX" type="range" min="-45" max="45" step="0.1" value="0" />
+          <span id="simXVal" class="sim-val">0°</span>
+        </div>
+        <div class="sim-row" style="margin-top: 8px;">
+          <span id="simLabelY">Eixo Y</span>
+          <input id="simY" type="range" min="-45" max="45" step="0.1" value="0" />
+          <span id="simYVal" class="sim-val">0°</span>
+        </div>
+      </div>
+      <div id="simEdgeControls" style="display: none;">
+        <div class="sim-row">
+          <span id="simLabelAngle">Ângulo</span>
+          <input id="simEdge" type="range" min="-90" max="90" step="0.1" value="0" />
+          <span id="simEdgeVal" class="sim-val">0°</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Dock -->
+    <footer class="bottom-dock">
+      <button id="calibrateBtn" class="icon-btn" type="button" aria-label="Calibrar">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <circle cx="12" cy="12" r="7"></circle>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+          <line x1="12" y1="2" x2="12" y2="5"></line>
+          <line x1="12" y1="19" x2="12" y2="22"></line>
+          <line x1="2" y1="12" x2="5" y2="12"></line>
+          <line x1="19" y1="12" x2="22" y2="12"></line>
+        </svg>
+      </button>
+
+      <div class="mode-switch">
+        <button id="modeFlatBtn" class="mode-btn active" type="button">Plano</button>
+        <button id="modeEdgeBtn" class="mode-btn" type="button">Borda</button>
+      </div>
+
+      <button id="simToggleBtn" class="icon-btn" type="button" aria-label="Simulação">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+          <circle cx="9" cy="7" r="2.5" fill="var(--bg-base)"></circle>
+          <circle cx="15" cy="17" r="2.5" fill="var(--bg-base)"></circle>
+        </svg>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Settings Bottom Sheet -->
+  <div id="sheetBackdrop" class="sheet-backdrop"></div>
+  <aside id="settingsSheet" class="bottom-sheet" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <h2 id="sheetTitle" class="sheet-title">Definições</h2>
+      <button id="closeSheetBtn" class="icon-btn" type="button" aria-label="Fechar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="setting-group">
+      <div id="lblTheme" class="setting-label">Cor</div>
+      <div class="swatch-row">
+        <button class="swatch active" data-theme="green" style="background:#6DD58C;" type="button" aria-label="Green"></button>
+        <button class="swatch" data-theme="blue" style="background:#8AB4F8;" type="button" aria-label="Blue"></button>
+        <button class="swatch" data-theme="amber" style="background:#FDD663;" type="button" aria-label="Amber"></button>
+        <button class="swatch" data-theme="coral" style="background:#F28B82;" type="button" aria-label="Coral"></button>
+        <button class="swatch" data-theme="lavender" style="background:#C58AF9;" type="button" aria-label="Lavender"></button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div id="lblBg" class="setting-label">Fundo</div>
+      <div class="segmented" id="bgOptions">
+        <button class="seg-btn active" data-bg="dark" type="button" id="optBgDark">Escuro</button>
+        <button class="seg-btn" data-bg="oled" type="button" id="optBgOled">Preto OLED</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div id="lblUnit" class="setting-label">Unidade</div>
+      <div class="segmented" id="unitOptions">
+        <button class="seg-btn active" data-unit="deg" type="button">°</button>
+        <button class="seg-btn" data-unit="pct" type="button">%</button>
+        <button class="seg-btn" data-unit="mmm" type="button">mm/m</button>
+        <button class="seg-btn" data-unit="cmm" type="button">cm/m</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div id="lblDecimals" class="setting-label">Casas decimais</div>
+      <div class="segmented" id="decimalOptions">
+        <button class="seg-btn" data-decimals="0" type="button">0</button>
+        <button class="seg-btn active" data-decimals="1" type="button">0.1</button>
+        <button class="seg-btn" data-decimals="2" type="button">0.01</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div id="lblTolerance" class="setting-label">Tolerância de nivelado</div>
+      <div class="segmented" id="toleranceOptions">
+        <button class="seg-btn" data-tol="0.2" type="button">0.2°</button>
+        <button class="seg-btn active" data-tol="0.4" type="button">0.4°</button>
+        <button class="seg-btn" data-tol="0.8" type="button">0.8°</button>
+        <button class="seg-btn" data-tol="1.0" type="button">1.0°</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div id="lblLang" class="setting-label">Idioma</div>
+      <div class="segmented" id="langOptions">
+        <button class="seg-btn active" data-lang="system" type="button" id="optLangSystem">Sistema</button>
+        <button class="seg-btn" data-lang="pt" type="button">PT-PT</button>
+        <button class="seg-btn" data-lang="en" type="button">EN</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="toggle-row">
+        <span id="lblVibrate">Vibrar ao nivelar</span>
+        <button id="toggleVibrate" class="switch on" type="button" aria-label="Vibrar ao nivelar"></button>
+      </div>
+      <div class="toggle-row">
+        <span id="lblWakeLock">Manter ecrã ligado</span>
+        <button id="toggleWakeLock" class="switch on" type="button" aria-label="Manter ecrã ligado"></button>
+      </div>
+    </div>
+
+    <button id="resetDefaultsBtn" class="reset-defaults-btn" type="button">Repor predefinições</button>
+  </aside>
+
+  <script>
+    const I18N = {
+      pt: {
+        simMode: 'Modo simulação',
+        liveMode: 'Sensor ativo',
+        reset: 'Repor',
+        sensorMissing: 'Sensores não detetados neste dispositivo.',
+        retrySensors: 'Tentar sensores',
+        tapToCalibrate: 'Toque para calibrar',
+        calibrated: 'calibrado',
+        calibratedSub: '(toque para calibrar)',
+        simTitle: 'SIMULAÇÃO',
+        centerZero: 'Centrar 0°',
+        axisX: 'Eixo X',
+        axisY: 'Eixo Y',
+        angle: 'Ângulo',
+        flat: 'Plano',
+        edge: 'Borda',
+        settings: 'Definições',
+        theme: 'Cor',
+        background: 'Fundo',
+        bgDark: 'Escuro',
+        bgOled: 'Preto OLED',
+        unit: 'Unidade',
+        decimals: 'Casas decimais',
+        tolerance: 'Tolerância de nivelado',
+        language: 'Idioma',
+        langSystem: 'Sistema',
+        vibrate: 'Vibrar ao nivelar',
+        wakeLock: 'Manter ecrã ligado',
+        resetDefaults: 'Repor predefinições'
+      },
+      en: {
+        simMode: 'Simulation mode',
+        liveMode: 'Sensor active',
+        reset: 'Reset',
+        sensorMissing: 'Sensors not detected on this device.',
+        retrySensors: 'Try sensors',
+        tapToCalibrate: 'Tap to calibrate',
+        calibrated: 'calibrated',
+        calibratedSub: '(tap to calibrate)',
+        simTitle: 'SIMULATION',
+        centerZero: 'Center 0°',
+        axisX: 'Axis X',
+        axisY: 'Axis Y',
+        angle: 'Angle',
+        flat: 'Flat',
+        edge: 'Edge',
+        settings: 'Settings',
+        theme: 'Color',
+        background: 'Background',
+        bgDark: 'Dark',
+        bgOled: 'OLED Black',
+        unit: 'Unit',
+        decimals: 'Decimal places',
+        tolerance: 'Level tolerance',
+        language: 'Language',
+        langSystem: 'System',
+        vibrate: 'Vibrate when level',
+        wakeLock: 'Keep screen on',
+        resetDefaults: 'Reset defaults'
+      }
+    };
+
+    const DEFAULTS = {
+      theme: 'green',
+      bg: 'dark',
+      unit: 'deg',
+      decimals: 1,
+      tolerance: 0.4,
+      lang: 'system',
+      vibrate: true,
+      wakeLock: true
+    };
+
+    const STORAGE_KEY = 'level_pwa_settings_v1';
+    let settings = loadSettings();
+    let mode = 'flat';
+    let usingSensors = false;
+    let sensorReceived = false;
+    let wakeLockSentinel = null;
+    let calHintTimer = null;
+    let wasLevel = false;
+
+    // Raw & smoothed angles (degrees)
+    let rawX = 0, rawY = 0, rawEdge = 0;
+    let smoothX = 0, smoothY = 0, smoothEdge = 0;
+    let calX = 0, calY = 0, calEdge = 0;
+    let isCalibratedFlat = false;
+    let isCalibratedEdge = false;
+
+    function loadSettings() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return { ...DEFAULTS };
+        return { ...DEFAULTS, ...JSON.parse(saved) };
+      } catch (e) {
+        return { ...DEFAULTS };
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      } catch (e) {}
+    }
+
+    function getActiveLang() {
+      if (settings.lang === 'pt' || settings.lang === 'en') return settings.lang;
+      const sys = (navigator.language || 'en').toLowerCase();
+      return sys.startsWith('pt') ? 'pt' : 'en';
+    }
+
+    function tr(key) {
+      const lang = getActiveLang();
+      return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    }
+
+    // Elements
+    const body = document.body;
+    const sensorChip = document.getElementById('sensorChip');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const sensorBanner = document.getElementById('sensorBanner');
+    const sensorBannerText = document.getElementById('sensorBannerText');
+    const retrySensorsBtn = document.getElementById('retrySensorsBtn');
+    const resetCalBtn = document.getElementById('resetCalBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+
+    const levelStage = document.getElementById('levelStage');
+    const flatView = document.getElementById('flatView');
+    const edgeView = document.getElementById('edgeView');
+    const bubbleCircle = document.getElementById('bubbleCircle');
+    const flatValue = document.getElementById('flatValue');
+    const flatUnit = document.getElementById('flatUnit');
+    const flatCalHint = document.getElementById('flatCalHint');
+
+    const edgeHorizon = document.getElementById('edgeHorizon');
+    const edgeFill = document.getElementById('edgeFill');
+    const edgeValue = document.getElementById('edgeValue');
+    const edgeUnit = document.getElementById('edgeUnit');
+    const edgeCalHint = document.getElementById('edgeCalHint');
+
+    const simDrawer = document.getElementById('simDrawer');
+    const simToggleBtn = document.getElementById('simToggleBtn');
+    const simCenterBtn = document.getElementById('simCenterBtn');
+    const simFlatControls = document.getElementById('simFlatControls');
+    const simEdgeControls = document.getElementById('simEdgeControls');
+    const simX = document.getElementById('simX');
+    const simY = document.getElementById('simY');
+    const simEdge = document.getElementById('simEdge');
+    const simXVal = document.getElementById('simXVal');
+    const simYVal = document.getElementById('simYVal');
+    const simEdgeVal = document.getElementById('simEdgeVal');
+
+    const calibrateBtn = document.getElementById('calibrateBtn');
+    const modeFlatBtn = document.getElementById('modeFlatBtn');
+    const modeEdgeBtn = document.getElementById('modeEdgeBtn');
+
+    const sheetBackdrop = document.getElementById('sheetBackdrop');
+    const settingsSheet = document.getElementById('settingsSheet');
+    const closeSheetBtn = document.getElementById('closeSheetBtn');
+    const toggleVibrate = document.getElementById('toggleVibrate');
+    const toggleWakeLock = document.getElementById('toggleWakeLock');
+    const resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
+
+    function applyTranslations() {
+      document.documentElement.lang = getActiveLang();
+      statusText.textContent = usingSensors ? tr('liveMode') : tr('simMode');
+      resetCalBtn.textContent = tr('reset');
+      sensorBannerText.textContent = tr('sensorMissing');
+      retrySensorsBtn.textContent = tr('retrySensors');
+
+      document.getElementById('simTitle').textContent = tr('simTitle');
+      simCenterBtn.textContent = tr('centerZero');
+      document.getElementById('simLabelX').textContent = tr('axisX');
+      document.getElementById('simLabelY').textContent = tr('axisY');
+      document.getElementById('simLabelAngle').textContent = tr('angle');
+
+      modeFlatBtn.textContent = tr('flat');
+      modeEdgeBtn.textContent = tr('edge');
+
+      document.getElementById('sheetTitle').textContent = tr('settings');
+      document.getElementById('lblTheme').textContent = tr('theme');
+      document.getElementById('lblBg').textContent = tr('background');
+      document.getElementById('optBgDark').textContent = tr('bgDark');
+      document.getElementById('optBgOled').textContent = tr('bgOled');
+      document.getElementById('lblUnit').textContent = tr('unit');
+      document.getElementById('lblDecimals').textContent = tr('decimals');
+      document.getElementById('lblTolerance').textContent = tr('tolerance');
+      document.getElementById('lblLang').textContent = tr('language');
+      document.getElementById('optLangSystem').textContent = tr('langSystem');
+      document.getElementById('lblVibrate').textContent = tr('vibrate');
+      document.getElementById('lblWakeLock').textContent = tr('wakeLock');
+      resetDefaultsBtn.textContent = tr('resetDefaults');
+
+      updateCalibrationUI(false);
+    }
+
+    function applySettingsUI() {
+      body.setAttribute('data-theme', settings.theme);
+      body.setAttribute('data-bg', settings.bg);
+
+      document.querySelectorAll('.swatch').forEach(el => {
+        el.classList.toggle('active', el.dataset.theme === settings.theme);
+      });
+      document.querySelectorAll('#bgOptions .seg-btn').forEach(el => {
+        el.classList.toggle('active', el.dataset.bg === settings.bg);
+      });
+      document.querySelectorAll('#unitOptions .seg-btn').forEach(el => {
+        el.classList.toggle('active', el.dataset.unit === settings.unit);
+      });
+      document.querySelectorAll('#decimalOptions .seg-btn').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.decimals) === settings.decimals);
+      });
+      document.querySelectorAll('#toleranceOptions .seg-btn').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.tol) === settings.tolerance);
+      });
+      document.querySelectorAll('#langOptions .seg-btn').forEach(el => {
+        el.classList.toggle('active', el.dataset.lang === settings.lang);
+      });
+
+      toggleVibrate.classList.toggle('on', !!settings.vibrate);
+      toggleWakeLock.classList.toggle('on', !!settings.wakeLock);
+
+      applyTranslations();
+      updateWakeLock();
+      saveSettings();
+    }
+
+    function clearCalHintTimer() {
+      if (calHintTimer) {
+        clearTimeout(calHintTimer);
+        calHintTimer = null;
+      }
+    }
+
+    function updateCalibrationUI(scheduleFade = false) {
+      const cal = mode === 'flat' ? isCalibratedFlat : isCalibratedEdge;
+      resetCalBtn.classList.toggle('hidden', !cal);
+
+      const hintEl = mode === 'flat' ? flatCalHint : edgeCalHint;
+      clearCalHintTimer();
+      hintEl.classList.remove('is-hidden');
+
+      if (cal) {
+        hintEl.innerHTML = `<span>${tr('calibrated')}</span><span class="cal-sub">${tr('calibratedSub')}</span>`;
+        if (scheduleFade) {
+          calHintTimer = setTimeout(() => {
+            hintEl.classList.add('is-hidden');
+          }, 3000);
+        }
+      } else {
+        hintEl.textContent = tr('tapToCalibrate');
+      }
+    }
+
+    function calibrateCurrent() {
+      if (mode === 'flat') {
+        calX = smoothX;
+        calY = smoothY;
+        isCalibratedFlat = true;
+      } else {
+        calEdge = smoothEdge;
+        isCalibratedEdge = true;
+      }
+      if (settings.vibrate) {
+        try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+      }
+      updateCalibrationUI(true);
+    }
+
+    function resetCalibration() {
+      if (mode === 'flat') {
+        calX = 0;
+        calY = 0;
+        isCalibratedFlat = false;
+      } else {
+        calEdge = 0;
+        isCalibratedEdge = false;
+      }
+      updateCalibrationUI(false);
+    }
+
+    function formatMeasurement(deg) {
+      const absDeg = Math.abs(deg);
+      const dec = settings.decimals;
+
+      if (settings.unit === 'deg') {
+        return { text: absDeg.toFixed(dec), unit: '°', isLong: false };
+      }
+
+      if (absDeg >= 89.5) {
+        const unitLabel = settings.unit === 'pct' ? '%' : (settings.unit === 'mmm' ? 'mm/m' : 'cm/m');
+        return { text: '∞', unit: unitLabel, isLong: settings.unit !== 'pct' };
+      }
+
+      const rad = absDeg * (Math.PI / 180);
+      const slope = Math.tan(rad);
+
+      if (settings.unit === 'pct') {
+        return { text: (slope * 100).toFixed(dec), unit: '%', isLong: false };
+      }
+      if (settings.unit === 'mmm') {
+        return { text: (slope * 1000).toFixed(Math.max(0, dec - 1)), unit: 'mm/m', isLong: true };
+      }
+      return { text: (slope * 100).toFixed(dec), unit: 'cm/m', isLong: true };
+    }
+
+    function updateReadout(valEl, unitEl, deg) {
+      const formatted = formatMeasurement(deg);
+      valEl.textContent = formatted.text;
+      unitEl.textContent = formatted.unit;
+      valEl.classList.toggle('compact', formatted.isLong || formatted.text.length >= 6);
+      unitEl.classList.toggle('unit-long', formatted.isLong);
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      const isFlat = mode === 'flat';
+      flatView.classList.toggle('hidden', !isFlat);
+      edgeView.classList.toggle('hidden', isFlat);
+      modeFlatBtn.classList.toggle('active', isFlat);
+      modeEdgeBtn.classList.toggle('active', !isFlat);
+      simFlatControls.style.display = isFlat ? 'block' : 'none';
+      simEdgeControls.style.display = isFlat ? 'none' : 'block';
+      updateCalibrationUI(false);
+    }
+
+    // Wake Lock
+    async function updateWakeLock() {
+      try {
+        if (settings.wakeLock && 'wakeLock' in navigator) {
+          if (!wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+            });
+          }
+        } else if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') updateWakeLock();
+    });
+
+    // Sensors
+    function handleDeviceMotion(event) {
+      const acc = event.accelerationIncludingGravity;
+      if (!acc || (acc.x === null && acc.y === null && acc.z === null)) return;
+
+      const x = acc.x || 0;
+      const y = acc.y || 0;
+      const z = acc.z || 0;
+      const mag = Math.sqrt(x * x + y * y + z * z) || 1;
+
+      const nx = x / mag;
+      const ny = y / mag;
+      const nz = z / mag;
+
+      rawX = Math.asin(Math.max(-1, Math.min(1, -nx))) * (180 / Math.PI);
+      rawY = Math.asin(Math.max(-1, Math.min(1, ny))) * (180 / Math.PI);
+      rawEdge = Math.atan2(nx, ny) * (180 / Math.PI);
+
+      sensorReceived = true;
+      if (!usingSensors) {
+        usingSensors = true;
+        statusDot.classList.add('live');
+        statusText.textContent = tr('liveMode');
+        sensorBanner.classList.remove('visible');
+        simDrawer.classList.remove('open');
+        simToggleBtn.classList.remove('active');
+      }
+    }
+
+    function handleDeviceOrientation(event) {
+      if (sensorReceived) return;
+      if (event.beta === null && event.gamma === null) return;
+
+      rawX = event.gamma || 0;
+      rawY = event.beta || 0;
+      rawEdge = event.gamma || 0;
+
+      sensorReceived = true;
+      if (!usingSensors) {
+        usingSensors = true;
+        statusDot.classList.add('live');
+        statusText.textContent = tr('liveMode');
+        sensorBanner.classList.remove('visible');
+      }
+    }
+
+    function startSensors() {
+      sensorReceived = false;
+      window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+      window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+
+      setTimeout(() => {
+        if (!sensorReceived) {
+          usingSensors = false;
+          statusDot.classList.remove('live');
+          statusText.textContent = tr('simMode');
+          sensorBanner.classList.add('visible');
+        }
+      }, 900);
+    }
+
+    async function requestSensorPermissionAndStart() {
+      try {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          const res = await DeviceMotionEvent.requestPermission();
+          if (res === 'granted') startSensors();
+        } else {
+          startSensors();
+        }
+      } catch (e) {
+        sensorBanner.classList.add('visible');
+      }
+    }
+
+    // Animation loop
+    function renderLoop() {
+      const alpha = usingSensors ? 0.18 : 0.35;
+
+      if (!usingSensors) {
+        rawX = parseFloat(simX.value) || 0;
+        rawY = parseFloat(simY.value) || 0;
+        rawEdge = parseFloat(simEdge.value) || 0;
+      }
+
+      smoothX += (rawX - smoothX) * alpha;
+      smoothY += (rawY - smoothY) * alpha;
+      smoothEdge += (rawEdge - smoothEdge) * alpha;
+
+      let isLevelNow = false;
+
+      if (mode === 'flat') {
+        const dx = smoothX - calX;
+        const dy = smoothY - calY;
+        const total = Math.sqrt(dx * dx + dy * dy);
+        isLevelNow = total <= settings.tolerance;
+
+        const maxShift = 72;
+        const tx = Math.max(-maxShift, Math.min(maxShift, (dx / 45) * maxShift));
+        const ty = Math.max(-maxShift, Math.min(maxShift, (dy / 45) * maxShift));
+        bubbleCircle.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
+
+        updateReadout(flatValue, flatUnit, total);
+      } else {
+        const dEdge = smoothEdge - calEdge;
+        isLevelNow = Math.abs(dEdge) <= settings.tolerance;
+
+        edgeHorizon.style.transform = `rotate(${(-dEdge).toFixed(2)}deg)`;
+        edgeFill.style.transform = `rotate(${(-dEdge).toFixed(2)}deg)`;
+        updateReadout(edgeValue, edgeUnit, dEdge);
+      }
+
+      if (isLevelNow && !wasLevel) {
+        if (settings.vibrate) {
+          try { navigator.vibrate && navigator.vibrate(18); } catch (e) {}
+        }
+      }
+      wasLevel = isLevelNow;
+      body.classList.toggle('is-level', isLevelNow);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // Event bindings
+    levelStage.addEventListener('click', calibrateCurrent);
+    calibrateBtn.addEventListener('click', calibrateCurrent);
+    resetCalBtn.addEventListener('click', resetCalibration);
+
+    modeFlatBtn.addEventListener('click', () => setMode('flat'));
+    modeEdgeBtn.addEventListener('click', () => setMode('edge'));
+
+    sensorChip.addEventListener('click', () => {
+      if (!usingSensors) {
+        simDrawer.classList.toggle('open');
+        simToggleBtn.classList.toggle('active', simDrawer.classList.contains('open'));
+      }
+    });
+
+    retrySensorsBtn.addEventListener('click', requestSensorPermissionAndStart);
+
+    simToggleBtn.addEventListener('click', () => {
+      const open = simDrawer.classList.toggle('open');
+      simToggleBtn.classList.toggle('active', open);
+    });
+
+    simCenterBtn.addEventListener('click', () => {
+      simX.value = 0;
+      simY.value = 0;
+      simEdge.value = 0;
+      simXVal.textContent = '0°';
+      simYVal.textContent = '0°';
+      simEdgeVal.textContent = '0°';
+    });
+
+    simX.addEventListener('input', () => { simXVal.textContent = `${Number(simX.value).toFixed(1)}°`; });
+    simY.addEventListener('input', () => { simYVal.textContent = `${Number(simY.value).toFixed(1)}°`; });
+    simEdge.addEventListener('input', () => { simEdgeVal.textContent = `${Number(simEdge.value).toFixed(1)}°`; });
+
+    // Bottom sheet
+    function openSheet() {
+      sheetBackdrop.classList.add('open');
+      settingsSheet.classList.add('open');
+      settingsSheet.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeSheet() {
+      sheetBackdrop.classList.remove('open');
+      settingsSheet.classList.remove('open');
+      settingsSheet.setAttribute('aria-hidden', 'true');
+    }
+
+    settingsBtn.addEventListener('click', openSheet);
+    closeSheetBtn.addEventListener('click', closeSheet);
+    sheetBackdrop.addEventListener('click', closeSheet);
+
+    document.querySelectorAll('.swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.theme = btn.dataset.theme;
+        applySettingsUI();
+      });
+    });
+
+    document.querySelectorAll('#bgOptions .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.bg = btn.dataset.bg;
+        applySettingsUI();
+      });
+    });
+
+    document.querySelectorAll('#unitOptions .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.unit = btn.dataset.unit;
+        applySettingsUI();
+      });
+    });
+
+    document.querySelectorAll('#decimalOptions .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.decimals = Number(btn.dataset.decimals);
+        applySettingsUI();
+      });
+    });
+
+    document.querySelectorAll('#toleranceOptions .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.tolerance = Number(btn.dataset.tol);
+        applySettingsUI();
+      });
+    });
+
+    document.querySelectorAll('#langOptions .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.lang = btn.dataset.lang;
+        applySettingsUI();
+      });
+    });
+
+    toggleVibrate.addEventListener('click', () => {
+      settings.vibrate = !settings.vibrate;
+      applySettingsUI();
+    });
+
+    toggleWakeLock.addEventListener('click', () => {
+      settings.wakeLock = !settings.wakeLock;
+      applySettingsUI();
+    });
+
+    resetDefaultsBtn.addEventListener('click', () => {
+      settings = { ...DEFAULTS };
+      applySettingsUI();
+    });
+
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Init
+    applySettingsUI();
+    requestSensorPermissionAndStart();
+    renderLoop();
+  </script>
+</body>
+</html>
